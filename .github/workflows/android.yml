@@ -25,31 +25,54 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y curl unzip
+          sudo apt-get install -y unzip wget
 
-      - name: Find Godot project
+      - name: Extract game ZIP
         run: |
-          PROJECT_DIR=$(find . -name project.godot -printf '%h\n' | head -n 1)
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "Godot project not found!"
+          ZIP_FILE="VEIL_OF_LONDON_Prototype_0.1.0.zip"
+
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ZIP file not found!"
+            find . -maxdepth 3 -type f
             exit 1
           fi
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
-      - name: Install Godot export templates
+          mkdir -p game
+          unzip -q "$ZIP_FILE" -d game
+
+      - name: Find game project
+        run: |
+          PROJECT_FILE=$(find game -name project.godot -type f | head -n 1)
+
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "Project file not found inside ZIP!"
+            find game -maxdepth 4 -type f
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Install Godot
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q Godot_v4.4.1-stable_linux.x86_64.zip
+          chmod +x Godot_v4.4.1-stable_linux.x86_64
+          sudo mv Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version
+
+      - name: Install export templates
         run: |
           mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
-          curl -L --fail -o templates.tpz \
-            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
-          mkdir -p templates
-          unzip -q templates.tpz -d templates
-          cp -r templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          mkdir -p /tmp/godot-templates
+          unzip -q Godot_v4.4.1-stable_export_templates.tpz -d /tmp/godot-templates
+          cp -r /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
 
       - name: Import project
         run: |
