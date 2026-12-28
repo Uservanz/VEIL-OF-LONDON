@@ -28,6 +28,21 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
           test -n "$PROJECT_DIR"
 
+      - name: Install Android export templates
+        run: |
+          mkdir -p /tmp/godot-templates
+          curl -L --fail -o /tmp/templates.tpz \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+
+          cp -a /tmp/godot-templates/templates/. \
+            "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+
+          test -f "$HOME/.local/share/godot/export_templates/4.4.1.stable/android_debug.apk"
+
       - name: Import project
         run: |
           godot --headless --editor --path "$PROJECT_DIR" --quit
@@ -35,8 +50,8 @@ jobs:
       - name: Build Android APK
         run: |
           godot --headless --path "$PROJECT_DIR" \
-          --export-debug "Android" \
-          "$GITHUB_WORKSPACE/VEIL_OF_LONDON.apk"
+            --export-debug "Android" \
+            "$GITHUB_WORKSPACE/VEIL_OF_LONDON.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
