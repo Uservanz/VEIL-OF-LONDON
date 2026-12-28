@@ -1,4 +1,3 @@
-
 name: Build VEIL OF LONDON APK
 
 on:
@@ -25,7 +24,7 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: true
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0 cmdline-tools;latest ndk;23.2.8568313 cmake;3.10.2.4988404'
 
       - name: Install dependencies
         run: |
@@ -36,11 +35,10 @@ jobs:
         run: |
           ZIP_FILE="VEIL_OF_LONDON_Prototype_0.1.0.zip"
 
-          if [ ! -f "$ZIP_FILE" ]; then
-            echo "ZIP file not found!"
-            find . -maxdepth 3 -type f
+          test -f "$ZIP_FILE" || {
+            echo "Game ZIP not found!"
             exit 1
-          fi
+          }
 
           mkdir -p game
           unzip -q "$ZIP_FILE" -d game
@@ -50,8 +48,7 @@ jobs:
           PROJECT_FILE=$(find game -name project.godot -type f | head -n 1)
 
           if [ -z "$PROJECT_FILE" ]; then
-            echo "Project file not found inside ZIP!"
-            find game -maxdepth 4 -type f
+            echo "Project file not found!"
             exit 1
           fi
 
@@ -74,9 +71,72 @@ jobs:
           unzip -q Godot_v4.4.1-stable_export_templates.tpz -d /tmp/godot-templates
           cp -r /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
 
+      - name: Configure Godot Android SDK
+        run: |
+          mkdir -p ~/.config/godot
+
+          cat > ~/.config/godot/editor_settings-4.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
+          echo "Android SDK: $ANDROID_HOME"
+          echo "Java SDK: $JAVA_HOME"
+
+      - name: Create Android Export Preset
+        run: |
+          if [ ! -f "$PROJECT_DIR/export_presets.cfg" ]; then
+            cat > "$PROJECT_DIR/export_presets.cfg" <<'EOF'
+          [preset.0]
+
+          name="Android"
+          platform="Android"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path=""
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+          script_encryption_key=""
+
+          [preset.0.options]
+
+          custom_template/debug=""
+          custom_template/release=""
+          gradle_build/use_gradle_build=false
+          architectures/armeabi-v7a=false
+          architectures/arm64-v8a=true
+          version/code=1
+          version/name="1.0"
+          package/unique_name="com.veiloflondon.game"
+          package/name="VEIL OF LONDON"
+          package/signed=true
+          EOF
+          fi
+
+          echo "=== EXPORT PRESET ==="
+          cat "$PROJECT_DIR/export_presets.cfg"
+
       - name: Import project
         run: |
           godot --headless --editor --path "$PROJECT_DIR" --quit
+
+      - name: Diagnose Android Export
+        run: |
+          echo "=== ANDROID SDK ==="
+          ls "$ANDROID_HOME"
+          echo "=== JAVA ==="
+          java -version
+          echo "=== EXPORT PRESET ==="
+          cat "$PROJECT_DIR/export_presets.cfg"
 
       - name: Build APK
         run: |
@@ -85,25 +145,11 @@ jobs:
             --export-debug "Android" \
             "$GITHUB_WORKSPACE/build/VEIL_OF_LONDON.apk"
 
+          test -s build/VEIL_OF_LONDON.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: VEIL-OF-LONDON-APK
           path: build/VEIL_OF_LONDON.apk
           if-no-files-found: error
-      - name: Diagnose Android Preset
-        run: |
-          echo "=== PROJECT DIRECTORY ==="
-          ls -la "$PROJECT_DIR"
-
-          echo "=== EXPORT PRESET ==="
-          if [ -f "$PROJECT_DIR/export_presets.cfg" ]; then
-            cat "$PROJECT_DIR/export_presets.cfg"
-          else
-            echo "EXPORT PRESET NOT FOUND"
-          fi
-
-          echo "=== GODOT EXPORT DIAGNOSTICS ==="
-          godot --headless --path "$PROJECT_DIR" \
-            --export-debug "Android" \
-            "$GITHUB_WORKSPACE/build/test.apk" --verbose
