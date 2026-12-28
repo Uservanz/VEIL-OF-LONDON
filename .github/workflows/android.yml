@@ -25,6 +25,7 @@ jobs:
         with:
           accept-android-sdk-licenses: true
           packages: >
+            cmdline-tools;latest
             platform-tools
             platforms;android-35
             build-tools;35.0.0
@@ -91,6 +92,12 @@ jobs:
           EOF
 
           echo "Android environment configured."
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "JAVA_HOME=$JAVA_HOME"
+          test -d "$ANDROID_HOME/cmdline-tools/latest" || { echo "Missing Android cmdline-tools/latest"; exit 1; }
+          test -d "$ANDROID_HOME/platform-tools" || { echo "Missing Android platform-tools"; exit 1; }
+          test -d "$ANDROID_HOME/platforms/android-35" || { echo "Missing Android platform 35"; exit 1; }
+          test -d "$ANDROID_HOME/build-tools/35.0.0" || { echo "Missing Android build-tools 35.0.0"; exit 1; }
 
       - name: Check Android preset
         run: |
@@ -108,6 +115,9 @@ jobs:
 
           echo "=== ANDROID SDK ==="
           echo "$ANDROID_HOME"
+          ls -la "$ANDROID_HOME/cmdline-tools"
+          ls -la "$ANDROID_HOME/platforms"
+          ls -la "$ANDROID_HOME/build-tools"
 
           echo "=== JAVA ==="
           java -version
