@@ -15,69 +15,55 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
           accept-android-sdk-licenses: true
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
 
-      - name: Accept Android licenses
+      - name: Accept all Android licenses
         run: |
           yes | sdkmanager --licenses || true
 
-      - name: Install Android SDK
+      - name: Install dependencies
         run: |
-          sdkmanager "platform-tools"
-          sdkmanager "platforms;android-35"
-          sdkmanager "build-tools;35.0.0"
+          sudo apt-get update
+          sudo apt-get install -y curl unzip
 
-      - name: Install Godot
+      - name: Find Godot project
         run: |
-          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
-          unzip -q Godot_v4.4.1-stable_linux.x86_64.zip
-          chmod +x Godot_v4.4.1-stable_linux.x86_64
-          sudo mv Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
+          PROJECT_DIR=$(find . -name project.godot -printf '%h\n' | head -n 1)
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Godot project not found!"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
-      - name: Install Godot Export Templates
+      - name: Install Godot export templates
         run: |
-          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
-          mkdir -p /tmp/godot-templates
-          unzip -q Godot_v4.4.1-stable_export_templates.tpz -d /tmp/godot-templates
           mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
-          cp -r /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
+          curl -L --fail -o templates.tpz \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          unzip -q templates.tpz -d templates
+          cp -r templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
 
-      - name: Extract Game Project
-        run: |
-          mkdir -p game
-          unzip -q VEIL_OF_LONDON_Prototype_0.1.0.zip -d game
-
-      - name: Find Godot Project
-        run: |
-          PROJECT_DIR=$(dirname "$(find game -name project.godot | head -n 1)")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          test -f "$PROJECT_DIR/project.godot"
-
-      - name: Import Project
+      - name: Import Godot project
         run: |
           godot --headless --editor --path "$PROJECT_DIR" --quit
 
       - name: Build Android APK
         run: |
           mkdir -p build
-          godot --headless --path "$PROJECT_DIR" --export-debug "Android" build/VEIL_OF_LONDON.apk
-
-      - name: Verify APK
-        run: |
-          test -f build/VEIL_OF_LONDON.apk
-          ls -lh build/VEIL_OF_LONDON.apk
+          godot --headless --path "$PROJECT_DIR" \
+            --export-debug "Android" \
+            "$GITHUB_WORKSPACE/build/VEIL_OF_LONDON.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: VEIL-OF-LONDON-APK
           path: build/VEIL_OF_LONDON.apk
+          if-no-files-found: error
