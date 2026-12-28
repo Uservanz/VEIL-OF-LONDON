@@ -10,39 +10,50 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
-    container:
-      image: barichello/godot-ci:4.4.1
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools"
+          sdkmanager "platforms;android-35"
+          sdkmanager "build-tools;35.0.0"
+
+      - name: Install Godot
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q Godot_v4.4.1-stable_linux.x86_64.zip
+          chmod +x Godot_v4.4.1-stable_linux.x86_64
+          sudo mv Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: Install Godot export templates
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          unzip -q Godot_v4.4.1-stable_export_templates.tpz -d /tmp/godot-templates
+          cp -r /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
 
       - name: Extract game project
         run: |
           mkdir -p game
           unzip -q VEIL_OF_LONDON_Prototype_0.1.0.zip -d game
+          find game -name project.godot
 
       - name: Find Godot project
         run: |
-          PROJECT_DIR=$(find game -name project.godot -printf '%h\n' | head -n 1)
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
-          test -n "$PROJECT_DIR"
-
-      - name: Install Android export templates
-        run: |          apt-get update
-          apt-get install -y curl
-          mkdir -p /tmp/godot-templates
-          curl -L --fail -o /tmp/templates.tpz \
-            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
-
-          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
-
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
-
-          cp -a /tmp/godot-templates/templates/. \
-            "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
-
-          test -f "$HOME/.local/share/godot/export_templates/4.4.1.stable/android_debug.apk"
+          PROJECT_DIR=$(dirname "$(find game -name project.godot | head -n 1)")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          test -f "$PROJECT_DIR/project.godot"
 
       - name: Import project
         run: |
@@ -50,12 +61,11 @@ jobs:
 
       - name: Build Android APK
         run: |
-          godot --headless --path "$PROJECT_DIR" \
-            --export-debug "Android" \
-            "$GITHUB_WORKSPACE/VEIL_OF_LONDON.apk"
+          mkdir -p build
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android" build/VEIL_OF_LONDON.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: VEIL-OF-LONDON-APK
-          path: VEIL_OF_LONDON.apk
+          path: build/VEIL_OF_LONDON.apk
