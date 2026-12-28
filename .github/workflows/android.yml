@@ -91,3 +91,19 @@ jobs:
           name: VEIL-OF-LONDON-APK
           path: build/VEIL_OF_LONDON.apk
           if-no-files-found: error
+      - name: Diagnose Android Preset
+        run: |
+          echo "=== PROJECT DIRECTORY ==="
+          ls -la "$PROJECT_DIR"
+
+          echo "=== EXPORT PRESET ==="
+          if [ -f "$PROJECT_DIR/export_presets.cfg" ]; then
+            cat "$PROJECT_DIR/export_presets.cfg"
+          else
+            echo "EXPORT PRESET NOT FOUND"
+          fi
+
+          echo "=== GODOT EXPORT DIAGNOSTICS ==="
+          godot --headless --path "$PROJECT_DIR" \
+            --export-debug "Android" \
+            "$GITHUB_WORKSPACE/build/test.apk" --verbose
