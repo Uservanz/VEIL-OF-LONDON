@@ -1,6 +1,6 @@
 extends Node2D
 
-const PlayerScript = preload("res://scripts/player.gd")
+const PlayerScript = preload("res://player.gd")
 var player: CharacterBody2D
 var camera: Camera2D
 var npc_positions := [Vector2(390, 434), Vector2(690, 434), Vector2(1040, 434), Vector2(1390, 434)]
@@ -60,7 +60,7 @@ func _build_world() -> void:
 	for i in range(npc_positions.size()):
 		var npc := Node2D.new()
 		npc.position = npc_positions[i]
-		npc.set_script(preload("res://scripts/npc.gd"))
+		npc.set_script(preload("res://npc.gd"))
 		add_child(npc)
 		npcs.append(npc)
 
