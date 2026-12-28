@@ -29,7 +29,8 @@ jobs:
           test -n "$PROJECT_DIR"
 
       - name: Install Android export templates
-        run: |
+        run: |          apt-get update
+          apt-get install -y curl
           mkdir -p /tmp/godot-templates
           curl -L --fail -o /tmp/templates.tpz \
             https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
