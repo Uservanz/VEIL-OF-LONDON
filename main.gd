@@ -19,10 +19,23 @@ var jump_button: Button
 var attack_button: Button
 
 func _ready() -> void:
+	_build_background()
 	_build_world()
 	_build_player()
 	_build_hud()
 	_update_hud()
+
+func _build_background() -> void:
+	# Screen-space fallback background: confirms the game scene is rendering.
+	var layer := CanvasLayer.new()
+	layer.name = "BackgroundLayer"
+	layer.layer = -1
+	add_child(layer)
+	var background := ColorRect.new()
+	background.name = "ScreenBackground"
+	background.color = Color(0.035, 0.043, 0.075, 1.0)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(background)
 
 func _build_world() -> void:
 	var floor_body := StaticBody2D.new()
@@ -73,13 +86,15 @@ func _build_player() -> void:
 	player.npc_nearby.connect(_on_npc_nearby)
 	player.form_changed.connect(_on_form_changed)
 	camera = Camera2D.new()
-	camera.position_smoothing_enabled = true
+	camera.enabled = true
+	camera.position_smoothing_enabled = false
 	camera.position_smoothing_speed = 5.0
 	camera.limit_left = 0
 	camera.limit_right = 1900
 	camera.limit_top = 0
 	camera.limit_bottom = 540
 	player.add_child(camera)
+	camera.make_current()
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
