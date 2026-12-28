@@ -15,18 +15,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: true
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
-
-      - name: Accept all Android licenses
-        run: |
-          yes | sdkmanager --licenses || true
+          log-accepted-android-sdk-licenses: false
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Install dependencies
         run: |
@@ -47,14 +47,15 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
           curl -L --fail -o templates.tpz \
             https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          mkdir -p templates
           unzip -q templates.tpz -d templates
           cp -r templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
 
-      - name: Import Godot project
+      - name: Import project
         run: |
           godot --headless --editor --path "$PROJECT_DIR" --quit
 
-      - name: Build Android APK
+      - name: Build APK
         run: |
           mkdir -p build
           godot --headless --path "$PROJECT_DIR" \
