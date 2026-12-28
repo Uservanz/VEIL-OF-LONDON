@@ -1,0 +1,45 @@
+name: Build VEIL OF LONDON APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    container:
+      image: barichello/godot-ci:4.4.1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract game project
+        run: |
+          mkdir -p game
+          unzip -q VEIL_OF_LONDON_Prototype_0.1.0.zip -d game
+
+      - name: Find Godot project
+        run: |
+          PROJECT_DIR=$(find game -name project.godot -printf '%h\n' | head -n 1)
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          test -n "$PROJECT_DIR"
+
+      - name: Import project
+        run: |
+          godot --headless --editor --path "$PROJECT_DIR" --quit
+
+      - name: Build Android APK
+        run: |
+          godot --headless --path "$PROJECT_DIR" \
+          --export-debug "Android" \
+          "$GITHUB_WORKSPACE/VEIL_OF_LONDON.apk"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: VEIL-OF-LONDON-APK
+          path: VEIL_OF_LONDON.apk
